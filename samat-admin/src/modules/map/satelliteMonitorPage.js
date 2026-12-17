@@ -4,6 +4,7 @@ import { DEPT_NAME_FIELD } from '../../lib/sections.js';
 import { getMineCorners } from '../../lib/geo.js';
 import { onChange } from '../../router.js';
 import { mountSatellitePanel } from './satellitePanel.js';
+import { nisarPanel } from './nisarPanel.js';
 
 let currentPanel = null;
 
@@ -56,4 +57,5 @@ export async function renderSatelliteMonitor(container, state) {
   container.append(panelHost);
 
   currentPanel = mountSatellitePanel(panelHost, { records: withBoundary, nameField });
+  container.append(nisarPanel(withBoundary, nameField));
 }
