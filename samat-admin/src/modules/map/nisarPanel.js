@@ -2,6 +2,7 @@ import { el } from '../../lib/dom.js';
 import { getMineCorners } from '../../lib/geo.js';
 import { getMineBBox } from '../../lib/sentinelHub.js';
 import { NISAR_PRODUCTS, searchNisar } from '../../lib/nisar.js';
+import { annualExtractionCard } from './annualExtractionCard.js';
 
 /** کارت جست‌وجوی صحنه‌های NISAR برای محدوده‌ی هر معدن */
 export function nisarPanel(records, nameField) {
@@ -34,11 +35,12 @@ export function nisarPanel(records, nameField) {
     }
   }
 
-  return el('div', { class: 'card', style: 'margin-top:14px' }, [
+  const card = el('div', { class: 'card', style: 'margin-top:14px' }, [
     el('h3', { style: 'margin-bottom:8px' }, '📡 صحنه‌های راداری NISAR'),
     el('div', { style: 'font-size:var(--text-xs);color:var(--stone-600);margin-bottom:8px' },
       'رادار باند L، تکرار ۱۲روزه، مستقل از ابر و شب. این بخش فقط صحنه‌ها را پیدا می‌کند و تحلیل خودکار انجام نمی‌دهد. از NISAR حجم برداشت به دست نمی‌آید؛ برای حجم از دو برداشت نقشه‌برداری استفاده کنید. دانلود حساب NASA Earthdata می‌خواهد.'),
     el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, [mineSel, prodSel, el('button', { class: 'btn btn-primary', onclick: search }, 'جست‌وجو')]),
     out,
   ]);
+  return el('div', {}, [card, annualExtractionCard()]);
 }
