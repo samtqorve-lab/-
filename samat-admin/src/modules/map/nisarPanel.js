@@ -42,5 +42,5 @@ export function nisarPanel(records, nameField) {
     el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, [mineSel, prodSel, el('button', { class: 'btn btn-primary', onclick: search }, 'جست‌وجو')]),
     out,
   ]);
-  return el('div', {}, [card, annualExtractionCard()]);
+  return el('div', {}, [card, annualExtractionCard(records, nameField)]);
 }
