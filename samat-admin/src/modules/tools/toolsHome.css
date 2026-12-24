@@ -5,3 +5,7 @@
 .tool-icon { font-size: 30px; }
 .tool-back { margin-bottom: 8px; }
 .tool-host > div:first-child { display: none !important; }
+.tool-extras { margin-top: 14px; }
+.tool-extras button { margin-inline-end: 8px; }
+.tool-chart { margin-top: 12px; text-align: center; }
+.tool-history pre { white-space: pre-wrap; font: inherit; }

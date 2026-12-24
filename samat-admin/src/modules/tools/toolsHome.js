@@ -2,6 +2,7 @@
 import { el } from '../../lib/dom.js';
 import { renderTools as renderToolPage } from './toolsPage.js';
 import './toolsHome.css';
+import { attachExtras } from './toolsExtras.js';
 
 // ترتیب هر ابزار (index) همان ترتیب دکمه‌ها در toolsPage.js است
 const TOOLS = [
@@ -37,6 +38,7 @@ export async function renderTools(container, state) {
     );
     await renderToolPage(host, state);
     host.firstElementChild?.children[tool.index]?.click();
+    await attachExtras(host, tool, state);
   };
 
   const card = (t) => el('button', { class: 'tool-card', onclick: () => openTool(t) }, [
