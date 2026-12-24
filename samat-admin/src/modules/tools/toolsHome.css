@@ -1,0 +1,11 @@
+.tool-search { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--stone-100); font: inherit; margin-bottom: 8px; background: transparent; color: inherit; }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tool-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 10px; border-radius: 14px; border: 1px solid var(--stone-100); background: transparent; color: inherit; font: inherit; cursor: pointer; transition: transform .15s, border-color .15s; }
+.tool-card:hover, .tool-card:focus-visible { transform: translateY(-2px); border-color: var(--ochre-600); }
+.tool-icon { font-size: 30px; }
+.tool-back { margin-bottom: 8px; }
+.tool-host > div:first-child { display: none !important; }
+.tool-extras { margin-top: 14px; }
+.tool-extras button { margin-inline-end: 8px; }
+.tool-chart { margin-top: 12px; text-align: center; }
+.tool-history pre { white-space: pre-wrap; font: inherit; }
