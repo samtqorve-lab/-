@@ -1,10 +1,14 @@
 // بخش «پژوهش و پایان‌نامه» — دکمه فقط برای سوپرادمین است.
 // توجه: فایل در مخزن عمومی گیت‌هاب است؛ این محدودیت فقط در سایت اعمال می‌شود.
 import { sb } from '../../lib/supabase.js';
+import { getMineCorners } from '../../lib/geo.js';
 
 const FILE = 'ماهواره_های_سنجش_از_دور_بازطراحی.html';
-const SRC = `https://raw.githubusercontent.com/samtqorve-lab/-/main/${encodeURIComponent(FILE)}`;
+const RAW = 'https://raw.githubusercontent.com/samtqorve-lab/-/main/';
 const BTN = 'min-height:44px;padding:6px 12px;margin:4px;border:1px solid #8886;border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer';
+// توکن Copernicus (rs_tok_*) عمداً ذخیره نمی‌شود.
+const ALLOWED = /^(rs_(?!tok_)|satqs1$|th_)/;
+const MAX_VALUE = 1_000_000;
 
 function node(tag, text, style, onclick) {
   const e = document.createElement(tag);
@@ -14,17 +18,32 @@ function node(tag, text, style, onclick) {
   return e;
 }
 
+// اول شبکه؛ اگر در دسترس نبود آخرین نسخهٔ سالم از Cache API.
+async function getText(path) {
+  const url = RAW + path;
+  let cache = null;
+  try { cache = await caches.open('samat-research'); } catch { /* مرورگر بدون Cache API */ }
+  try {
+    const r = await fetch(url, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (cache) await cache.put(url, r.clone()).catch(() => {});
+    return await r.text();
+  } catch (e) {
+    const hit = cache && await cache.match(url);
+    if (hit) return hit.text();
+    throw e;
+  }
+}
+
 // وصله‌های کوچک پوشهٔ patches روی فایل اصلی اعمال می‌شوند تا آپلود دوبارهٔ فایل بزرگ لازم نباشد.
 async function applyPatches(html) {
   try {
-    const get = (p) => fetch(`https://raw.githubusercontent.com/samtqorve-lab/-/main/patches/${p}`, { cache: 'no-cache' })
-      .then((r) => { if (!r.ok) throw new Error(p); return r.text(); });
-    const m = JSON.parse(await get('manifest.json'));
+    const m = JSON.parse(await getText('patches/manifest.json'));
     let out = html;
     for (const [from, to] of m.replace || []) out = out.replace(from, () => to);
     for (const { file, id } of m.scripts || []) {
       if (out.includes(`<script id="${id}">`)) continue;
-      const code = await get(file);
+      const code = await getText(`patches/${file}`);
       const at = out.lastIndexOf('</body>');
       out = `${out.slice(0, at)}<script id="${id}">${code}</script>${out.slice(at)}`;
     }
@@ -34,33 +53,140 @@ async function applyPatches(html) {
   }
 }
 
+// داخل iframe اجرا می‌شود (به‌صورت متن تزریق می‌شود؛ به هیچ متغیر بیرونی وابسته نباشد).
+// چون iframe بدون allow-same-origin است، localStorage واقعی خطا می‌دهد.
+function bridge(init) {
+  const m = new Map(Object.entries(init));
+  const send = (k, v) => parent.postMessage({ rs: 'set', k, v }, '*');
+  const store = {
+    getItem: (k) => (m.has(String(k)) ? m.get(String(k)) : null),
+    setItem: (k, v) => { m.set(String(k), String(v)); send(String(k), String(v)); },
+    removeItem: (k) => { m.delete(String(k)); send(String(k), null); },
+    clear: () => { [...m.keys()].forEach((k) => store.removeItem(k)); },
+    key: (i) => [...m.keys()][i] ?? null,
+    get length() { return m.size; },
+  };
+  Object.defineProperty(window, 'localStorage', { configurable: true, value: store });
+  window.addEventListener('message', (e) => {
+    if (e.source !== parent || e.data?.rs !== 'kml') return;
+    const input = document.getElementById('gf');
+    if (!input) return;
+    const dt = new DataTransfer();
+    dt.items.add(new File([e.data.kml], e.data.name));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change'));
+  });
+}
+
+function withBridge(html, data) {
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  return html.replace(/<head[^>]*>/i, (h) => `${h}<script>(${bridge})(${json})</script>`);
+}
+
+async function loadProgress(uid) {
+  const key = `rs_progress:${uid}`;
+  let local = { at: 0, data: {} };
+  try { local = JSON.parse(localStorage.getItem(key)) || local; } catch { /* خالی */ }
+  const { data: row, error } = await sb.from('research_progress').select('data, updated_at').eq('user_id', uid).maybeSingle();
+  const remoteAt = row ? Date.parse(row.updated_at) : 0;
+  const state = remoteAt > local.at ? { at: remoteAt, data: row.data } : local;
+  return { key, state, error, unsynced: !error && local.at > remoteAt };
+}
+
+function toKML(name, corners) {
+  const safe = name.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const ring = [...corners, corners[0]].map(([lat, lon]) => `${lon},${lat},0`).join(' ');
+  return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>${safe}</name><Polygon><outerBoundaryIs><LinearRing><coordinates>${ring}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>`;
+}
+
+async function minePicker(view, status) {
+  const select = node('select', '', `${BTN};max-width:230px`);
+  select.append(new Option('📍 ارسال محدودهٔ معدن…', ''));
+  const { data, error } = await sb.from('mine_records').select('id, record').order('id');
+  if (error) { status.textContent = 'فهرست معادن دریافت نشد'; return select; }
+  const mines = (data || [])
+    .map((r) => ({ name: r.record['نام_معدن'] || `معدن ${r.id}`, corners: getMineCorners(r.record) }))
+    .filter((x) => x.corners.length >= 3);
+  mines.forEach((x, i) => select.append(new Option(x.name, String(i))));
+  select.onchange = () => {
+    const mine = mines[Number(select.value)];
+    if (select.value === '' || !mine) return;
+    view.contentWindow.postMessage({ rs: 'kml', name: `${mine.name.replace(/[./\\]/g, '-')}.kml`, kml: toKML(mine.name, mine.corners) }, '*');
+    status.textContent = `محدودهٔ «${mine.name}» ارسال شد؛ بخش «نقشه و GIS» را باز کنید.`;
+    select.value = '';
+  };
+  return select;
+}
+
 async function openPanel() {
+  if (document.getElementById('research-panel')) return;
   const panel = node('div', '', 'position:fixed;inset:0;z-index:10000;background:var(--bg,#fff);color:var(--text,#111);display:flex;flex-direction:column;direction:rtl;padding:6px');
-  const status = node('span', 'در حال دریافت از گیت‌هاب…', 'font-size:13px;margin:6px');
+  panel.id = 'research-panel';
+  const status = node('span', 'در حال دریافت…', 'font-size:13px;margin:6px');
   const view = node('iframe', '', 'flex:1;width:100%;border:0;border-radius:10px;background:#fff');
   // بدون allow-same-origin: فایل به نشست ادمین دسترسی ندارد.
   view.setAttribute('sandbox', 'allow-scripts allow-downloads allow-popups allow-modals');
   let url = '';
-  const head = node('div');
+  let plain = '';
+  let progress = null;
+  let uid = null;
+  let timer = null;
+  let dirty = false;
+
+  const flush = async () => {
+    clearTimeout(timer);
+    if (!dirty || !uid) return;
+    dirty = false;
+    const { error } = await sb.from('research_progress').upsert({ user_id: uid, data: progress.state.data, updated_at: new Date(progress.state.at).toISOString() });
+    if (error) { dirty = true; status.textContent = 'پیشرفت فقط روی همین دستگاه ذخیره شد'; }
+  };
+
+  const onMessage = (e) => {
+    if (e.source !== view.contentWindow || e.data?.rs !== 'set' || !progress) return;
+    const { k, v } = e.data;
+    if (typeof k !== 'string' || !ALLOWED.test(k)) return;
+    if (v !== null && (typeof v !== 'string' || v.length > MAX_VALUE)) { status.textContent = 'حجم داده زیاد است و ذخیره نشد'; return; }
+    if (v === null) delete progress.state.data[k]; else progress.state.data[k] = v;
+    progress.state.at = Date.now();
+    try { localStorage.setItem(progress.key, JSON.stringify(progress.state)); } catch { /* حافظه پر */ }
+    dirty = true;
+    clearTimeout(timer);
+    timer = setTimeout(flush, 1500);
+  };
+  window.addEventListener('message', onMessage);
+
+  const head = node('div', '', 'display:flex;flex-wrap:wrap;align-items:center');
   head.append(
-    node('button', '✕ بستن', BTN, () => { if (url) URL.revokeObjectURL(url); panel.remove(); }),
-    node('button', 'دانلود', BTN, () => {
-      if (!url) return;
-      const a = node('a'); a.href = url; a.download = FILE;
-      document.body.append(a); a.click(); a.remove();
+    node('button', '✕ بستن', BTN, () => {
+      flush();
+      window.removeEventListener('message', onMessage);
+      if (url) URL.revokeObjectURL(url);
+      panel.remove();
     }),
-    status,
+    node('button', 'دانلود', BTN, () => {
+      if (!plain) return;
+      const a = node('a');
+      a.href = URL.createObjectURL(new Blob([plain], { type: 'text/html;charset=utf-8' }));
+      a.download = FILE;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }),
   );
   panel.append(head, view);
   document.body.append(panel);
   try {
-    const r = await fetch(SRC, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const html = await applyPatches(await r.text());
-    url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    const { data } = await sb.auth.getSession();
+    uid = data?.session?.user?.id || null;
+    progress = await loadProgress(uid);
+    plain = await applyPatches(await getText(encodeURIComponent(FILE)));
+    url = URL.createObjectURL(new Blob([withBridge(plain, progress.state.data)], { type: 'text/html;charset=utf-8' }));
+    const picker = await minePicker(view, status);
+    head.append(picker, status);
     view.src = url;
-    status.textContent = '';
+    status.textContent = progress.error ? 'همگام‌سازی ابری در دسترس نیست' : '';
+    if (progress.unsynced) { dirty = true; flush(); }
   } catch (e) {
+    head.append(status);
     status.textContent = `دریافت فایل ناموفق بود: ${e.message}`;
   }
 }
