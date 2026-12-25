@@ -14,6 +14,26 @@ function node(tag, text, style, onclick) {
   return e;
 }
 
+// وصله‌های کوچک پوشهٔ patches روی فایل اصلی اعمال می‌شوند تا آپلود دوبارهٔ فایل بزرگ لازم نباشد.
+async function applyPatches(html) {
+  try {
+    const get = (p) => fetch(`https://raw.githubusercontent.com/samtqorve-lab/-/main/patches/${p}`, { cache: 'no-cache' })
+      .then((r) => { if (!r.ok) throw new Error(p); return r.text(); });
+    const m = JSON.parse(await get('manifest.json'));
+    let out = html;
+    for (const [from, to] of m.replace || []) out = out.replace(from, () => to);
+    for (const { file, id } of m.scripts || []) {
+      if (out.includes(`<script id="${id}">`)) continue;
+      const code = await get(file);
+      const at = out.lastIndexOf('</body>');
+      out = `${out.slice(0, at)}<script id="${id}">${code}</script>${out.slice(at)}`;
+    }
+    return out;
+  } catch {
+    return html;
+  }
+}
+
 async function openPanel() {
   const panel = node('div', '', 'position:fixed;inset:0;z-index:10000;background:var(--bg,#fff);color:var(--text,#111);display:flex;flex-direction:column;direction:rtl;padding:6px');
   const status = node('span', 'در حال دریافت از گیت‌هاب…', 'font-size:13px;margin:6px');
@@ -36,7 +56,8 @@ async function openPanel() {
   try {
     const r = await fetch(SRC, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    url = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'text/html;charset=utf-8' }));
+    const html = await applyPatches(await r.text());
+    url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
     view.src = url;
     status.textContent = '';
   } catch (e) {
