@@ -108,6 +108,7 @@ function geom(groups){const pos=[],g=new THREE.BufferGeometry();groups.forEach((
  for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const a=new Int16Array(u.buffer),start=pos.length/3;
  for(const v of a)pos.push(v/8000);if(a.length)g.addGroup(start,a.length/3,m)});
  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g}
+window.bl3d={geom,mat};
 const rp=renderParts;renderParts=function(d){on=/LANDSAT.?[89]/i.test(d.n);try{rp(d)}finally{on=false}};
 const mk=mkModel2;mkModel2=function(k,pre){const root=mk(k,pre);if(!on)return root;try{
  root.children.forEach(mesh=>{const p=DATA[mesh.userData.id];if(!p)return;
@@ -119,3 +120,6 @@ const mk=mkModel2;mkModel2=function(k,pre){const root=mk(k,pre);if(!on)return ro
 """
 with open('patches/blender3d.js', 'a', encoding='utf-8') as f:
     f.write(JS.replace('__DATA__', json.dumps(parts, separators=(',', ':'))))
+import glob, runpy
+for extra in sorted(glob.glob('tools/blender/model_*.py')):
+    runpy.run_path(extra)
