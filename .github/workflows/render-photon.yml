@@ -1,0 +1,70 @@
+name: render-photon-video
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/render-photon.yml', '.github/workflows/scenes.py', '.github/workflows/sub.srt']
+concurrency:
+  group: render-photon
+  cancel-in-progress: true
+env:
+  RES: 1280x720
+  FPS: '20'
+  SAMPLES: '20'
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends blender python3-numpy
+      - name: textures from the app file
+        run: |
+          python3 - <<'PY'
+          import re, base64, glob
+          s = open(glob.glob('*.html')[0], encoding='utf8').read()
+          m = re.findall(r'data:image/jpeg;base64,([A-Za-z0-9+/=]{50000,})', s)
+          for i in (0, 1):
+              open(f'.github/workflows/tex{i}.jpg', 'wb').write(base64.b64decode(m[i]))
+          PY
+      - name: render (retries resume from finished frames)
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            blender -b --python-exit-code 1 --python .github/workflows/scenes.py -- ${{ matrix.scene }} && exit 0
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.scene }}
+          path: .github/workflows/f*_*.png
+          include-hidden-files: true
+          retention-days: 3
+  video:
+    needs: render
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-dejavu-core
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          merge-multiple: true
+          path: .github/workflows
+      - name: encode and commit
+        run: |
+          cd .github/workflows
+          for f in f*_*.png; do printf "file '%s'\nduration 0.05\n" "$f"; done > list.txt
+          ffmpeg -y -v error -f concat -safe 0 -i list.txt -vf "fps=30,subtitles=sub.srt:force_style='FontName=DejaVu Sans,FontSize=17,Outline=1.5,MarginV=20'" -c:v libx264 -crf 22 -pix_fmt yuv420p -movflags +faststart ../../solar_photon_journey.mp4
+          cd ../..
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add solar_photon_journey.mp4
+          git commit -m "ویدئوی رندرشدهٔ سفر فوتون"
+          git pull --rebase origin main
+          git push origin HEAD:main
