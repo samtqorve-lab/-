@@ -1,0 +1,23 @@
+name: Build 3D models (Blender)
+on:
+  push:
+    branches: [main]
+    paths: ['tools/blender/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install bpy==4.2.0
+      - run: python tools/blender/satellite_parts.py
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add patches/blender3d.js patches/manifest.json
+          git diff --cached --quiet || (git commit -m "3D models from Blender" && git pull --rebase && git push)
