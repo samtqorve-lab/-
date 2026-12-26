@@ -135,3 +135,4 @@ m = json.load(open('patches/manifest.json', encoding='utf-8'))
 if not any(s['id'] == 'blender3d' for s in m['scripts']):
     m['scripts'].append({'file': 'blender3d.js', 'id': 'blender3d'})
     json.dump(m, open('patches/manifest.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+import landsat8  # detailed Landsat 8/9
