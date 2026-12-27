@@ -1,5 +1,8 @@
 User-agent: *
 Disallow: /
+Allow: /$
+Allow: /favicon.svg
+Allow: /logo-512.png
 Allow: /tech-officer/
 
 Sitemap: https://novinproduct.ir/sitemap.xml
