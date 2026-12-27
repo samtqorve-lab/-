@@ -6,11 +6,16 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: build-3d
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
