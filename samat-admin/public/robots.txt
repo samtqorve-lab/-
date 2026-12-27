@@ -3,6 +3,7 @@ Disallow: /
 Allow: /$
 Allow: /favicon.svg
 Allow: /logo-512.png
+Allow: /privacy.html
 Allow: /tech-officer/
 
 Sitemap: https://novinproduct.ir/sitemap.xml
