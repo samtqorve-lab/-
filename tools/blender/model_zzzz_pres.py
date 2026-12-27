@@ -10,7 +10,7 @@ def driver():
     m = re.findall(r'data:image/jpeg;base64,([A-Za-z0-9+/=]{50000,})', s)
     if m: open('/tmp/earth.jpg', 'wb').write(base64.b64decode(m[0]))
     os.makedirs('media', exist_ok=True)
-    for i in range(4):
+    for i in [k for k in range(4) if not os.path.exists(f'media/view{k}.webp')]:
         subprocess.check_call([sys.executable, os.path.abspath(__file__), str(i)])
         subprocess.run(['git', 'add', f'media/view{i}.webp'], check=True)
 

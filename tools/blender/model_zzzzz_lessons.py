@@ -143,7 +143,7 @@ def render(i, only=None):
             sat.location = (x, 0, 2.7); beam.location = (x, 0, 1.45); beam.scale.z = 2.3
             for o, dx in dots: o.hide_render = dx > x
 
-    camera(*cam)
+    camera(*cam if i not in (1, 2) else ((0, -11, 6), (0, 0, .6), 50))
     S.render.engine = 'CYCLES'; S.cycles.samples = 20; S.cycles.use_denoising = False
     S.render.resolution_x, S.render.resolution_y = 640, 360
     S.render.resolution_percentage = 100; S.render.use_persistent_data = True
