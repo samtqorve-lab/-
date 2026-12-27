@@ -6,6 +6,8 @@ body.rs-in-menu #research-fab{display:none!important}
 #research-panel>iframe{border-radius:0!important}
 #research-panel>div:first-child{position:absolute;top:8px;left:8px;z-index:2;flex-direction:column;align-items:stretch!important;gap:4px;max-width:260px;padding:8px;border-radius:14px;background:var(--bg,#fff);color:var(--text,#111);box-shadow:0 8px 30px #0006}
 #research-panel.rs-ready>div:first-child:not(.rs-open){display:none!important}
+/* دانلود فقط از منوی داخل پژوهش؛ این دکمه پنهان است و منو آن را صدا می‌زند */
+#research-panel>div:first-child>button:nth-child(2){display:none!important}
 /* موبایل: کارت‌های «معادن» و «ابزارهای نقشه» کوچک تا روی بقیهٔ دکمه‌ها نیفتند */
 @media (max-width:860px){
   body .map-list.collapsed{top:8px;right:8px;width:auto;max-width:calc(100% - 150px);border-radius:12px}
