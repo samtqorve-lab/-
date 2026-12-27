@@ -10,7 +10,7 @@ if(t&&pp){const img=make(0);img.style.maxHeight='32vh';img.style.objectFit='cont
  const f=()=>{if(pp.classList.contains('cover')){if(!img.isConnected)t.before(img)}else img.remove()};
  new MutationObserver(f).observe(t,{childList:true,characterData:true,subtree:true});f()}
 // ارائه‌های ۲ تا ۴: اسلاید اول و سپس هر چهار اسلاید
-[['#p2m',1],['#p3m',2],['#pp4 main',3]].forEach(([q,i])=>{const el=document.querySelector(q);if(!el)return;
+[['#p3m',2],['#pp4 main',3]].forEach(([q,i])=>{const el=document.querySelector(q);if(!el)return;
  const img=make(i);let n=0,last='';
  const f=()=>{const h=el.querySelector('h2'),k=h?h.textContent:'';if(k&&k!==last){last=k;n++}
   const show=(n-1)%4===0;
