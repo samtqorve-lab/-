@@ -7,7 +7,18 @@ import { recentPeriodOptions } from '../../lib/jalali.js';
  * این ماه را هنوز ندارند — قبلاً برای دیدن این وضعیت باید یکی‌یکی از dropdown انتخاب می‌شد.
  */
 export function mountMultiMineOverview(container, mines, nameField, onPick) {
-  if (!mines || mines.length < 2) { container.innerHTML = ''; return; }
+  if (!mines || mines.length < 2) {
+    container.innerHTML = '';
+    // تنها یک معدنِ تاییدشده توسط ادمین: انتخابی در کار نیست، فقط نامش نمایش داده می‌شود
+    const card = container.closest('.card');
+    if (mines && mines.length === 1 && card) {
+      card.querySelector('select').style.display = 'none';
+      const title = card.querySelector('h3');
+      title.textContent = title.textContent.replace('انتخاب ', '');
+      container.append(el('div', { style: 'font-weight:700' }, mines[0][nameField]));
+    }
+    return;
+  }
   const currentPeriod = recentPeriodOptions(1)[0];
   container.innerHTML = '';
   container.append(el('div', { class: 'loading-state' }, 'در حال بررسی وضعیت گزارش‌های این ماه...'));
