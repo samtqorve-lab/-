@@ -136,7 +136,7 @@ async function boot() {
     root.append(el('div', { class: 'gate-screen' }, el('div', { class: 'gate-card' }, [
       el('div', { style: 'text-align:center' }, [
         el('div', { style: 'font-size:32px' }, '⏳'),
-        el('div', { style: 'margin-top:8px;font-size:var(--text-sm)' }, 'حساب شما هنوز توسط مدیر سامانه تایید نشده.'),
+        el('div', { style: 'margin-top:8px;font-size:var(--text-sm)' }, 'اطلاعات شما جهت تایید برای ادمین شهرستان ارسال شد. بعد از تایید، از طریق تلگرام یا ایمیل به شما اطلاع‌رسانی خواهد شد.'),
       ]),
       el('button', { class: 'btn btn-ghost', style: 'margin-top:14px', onclick: logoutAndReload }, 'خروج'),
     ])));
