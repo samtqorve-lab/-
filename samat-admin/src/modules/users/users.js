@@ -1,3 +1,4 @@
+import { sb } from '../../lib/supabase.js';
 import { el, esc, showToast } from '../../lib/dom.js';
 import {
   fetchAllUsers, approveUser, changeUserRole, removeUserRole, fetchAssignableEntities,
@@ -123,6 +124,13 @@ function renderPendingRow(u, refresh) {
       const update = await approveUser(u.email, roleSelect.value, deptSelect.value, chosenMine);
       showToast(update.assigned_mines ? `✅ کاربر تایید شد و «${update.assigned_mines[0]}» اختصاص داده شد` : '✅ کاربر تایید شد');
       refresh();
+      // اطلاع‌رسانی تایید (پیام‌رسان + ایمیل)؛ شکستش خودِ تایید را برنمی‌گرداند
+      const { data: sent, error: sendError } = await sb.functions.invoke('notify-approval', { body: { email: u.email } });
+      if (sendError || !sent) showToast('⚠️ کاربر تایید شد، ولی اطلاع‌رسانی ارسال نشد');
+      else if (!sent.messenger || !sent.email) {
+        const failed = [!sent.messenger && 'پیام‌رسان', !sent.email && 'ایمیل'].filter(Boolean).join(' و ');
+        showToast(`⚠️ کاربر تایید شد، ولی ارسال از طریق ${failed} ناموفق بود`);
+      }
     } catch (err) {
       showToast(`⚠️ ${err.message}`);
     }
