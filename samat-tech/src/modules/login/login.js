@@ -401,7 +401,7 @@ export function mountLogin(root, onSuccess) {
       brand('ثبت‌نام انجام شد'),
       el('div', { style: 'text-align:center;padding:12px 0' }, [
         el('div', { style: 'font-size:32px' }, '✅'),
-        el('div', { style: 'margin-top:8px;font-size:var(--text-sm)' }, 'درخواست شما ثبت شد و برای تایید به مدیر سامانه ارسال شد. پس از تایید می‌توانید وارد شوید.'),
+        el('div', { style: 'margin-top:8px;font-size:var(--text-sm)' }, 'اطلاعات شما جهت تایید برای ادمین شهرستان ارسال شد. بعد از تایید، از طریق تلگرام یا ایمیل به شما اطلاع‌رسانی خواهد شد.'),
       ]),
       el('button', { class: 'btn btn-primary', onclick: () => { screen = 'login'; draw(); } }, 'بازگشت به صفحه‌ی ورود'),
     );
