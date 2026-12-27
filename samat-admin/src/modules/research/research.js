@@ -41,12 +41,12 @@ async function applyPatches(html) {
     const m = JSON.parse(await getText('patches/manifest.json'));
     let out = html;
     for (const [from, to] of m.replace || []) out = out.replace(from, () => to);
-    for (const { file, id } of m.scripts || []) {
-      if (out.includes(`<script id="${id}">`)) continue;
-      const code = await getText(`patches/${file}`);
-      const at = out.lastIndexOf('</body>');
-      out = `${out.slice(0, at)}<script id="${id}">${code}</script>${out.slice(at)}`;
-    }
+    // دانلود هم‌زمان وصله‌ها؛ ترتیب اجرا همان ترتیب فهرست می‌ماند.
+    const list = (m.scripts || []).filter(({ id }) => !out.includes(`<script id="${id}">`));
+    const codes = await Promise.all(list.map(({ file }) => getText(`patches/${file}`)));
+    const tags = list.map(({ id }, i) => `<script id="${id}">${codes[i]}</script>`).join('');
+    const at = out.lastIndexOf('</body>');
+    out = `${out.slice(0, at)}${tags}${out.slice(at)}`;
     return out;
   } catch {
     return html;
@@ -91,6 +91,15 @@ async function loadProgress(uid) {
   const remoteAt = row ? Date.parse(row.updated_at) : 0;
   const state = remoteAt > local.at ? { at: remoteAt, data: row.data } : local;
   return { key, state, error, unsynced: !error && local.at > remoteAt };
+}
+
+// پوشش بارگذاری تا آماده‌شدن کامل صفحه، تا صفحهٔ سفید و منوی نیمه‌کاره دیده نشود.
+function loadingCover(onClose) {
+  const cover = node('div', '', 'position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#07142b;color:#fff;text-align:center');
+  const spin = node('div', '', 'width:46px;height:46px;border-radius:50%;border:4px solid #fff3;border-top-color:#ffd98a');
+  spin.animate?.([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 900, iterations: Infinity });
+  cover.append(spin, node('div', 'در حال آماده‌سازی پژوهش…', 'font-size:16px'), node('button', '✕ بستن', BTN, onClose));
+  return cover;
 }
 
 function toKML(name, corners) {
@@ -141,7 +150,11 @@ async function openPanel() {
     if (error) { dirty = true; status.textContent = 'پیشرفت فقط روی همین دستگاه ذخیره شد'; }
   };
 
+  let cover = null;
+  const reveal = () => cover?.remove();
+
   const onMessage = (e) => {
+    if (e.source === view.contentWindow && e.data?.rs === 'ui' && e.data.act === 'ready') reveal();
     if (e.source !== view.contentWindow || e.data?.rs !== 'set' || !progress) return;
     const { k, v } = e.data;
     if (typeof k !== 'string' || !ALLOWED.test(k)) return;
@@ -156,13 +169,14 @@ async function openPanel() {
   window.addEventListener('message', onMessage);
 
   const head = node('div', '', 'display:flex;flex-wrap:wrap;align-items:center');
+  const close = () => {
+    flush();
+    window.removeEventListener('message', onMessage);
+    if (url) URL.revokeObjectURL(url);
+    panel.remove();
+  };
   head.append(
-    node('button', '✕ بستن', BTN, () => {
-      flush();
-      window.removeEventListener('message', onMessage);
-      if (url) URL.revokeObjectURL(url);
-      panel.remove();
-    }),
+    node('button', '✕ بستن', BTN, close),
     node('button', 'دانلود', BTN, () => {
       if (!plain) return;
       const a = node('a');
@@ -172,20 +186,25 @@ async function openPanel() {
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     }),
   );
-  panel.append(head, view);
+  cover = loadingCover(close);
+  panel.append(head, view, cover);
   document.body.append(panel);
   try {
     const { data } = await sb.auth.getSession();
     uid = data?.session?.user?.id || null;
-    progress = await loadProgress(uid);
-    plain = await applyPatches(await getText(encodeURIComponent(FILE)));
+    const file = getText(encodeURIComponent(FILE)).then(applyPatches);
+    [progress, plain] = await Promise.all([loadProgress(uid), file]);
     url = URL.createObjectURL(new Blob([withBridge(plain, progress.state.data)], { type: 'text/html;charset=utf-8' }));
-    const picker = await minePicker(view, status);
-    head.append(picker, status);
+    // پیام ready از داخل صفحه می‌آید؛ این دو زمان‌سنج فقط پشتیبان‌اند.
+    view.onload = () => setTimeout(reveal, 1500);
+    setTimeout(reveal, 30000);
     view.src = url;
     status.textContent = progress.error ? 'همگام‌سازی ابری در دسترس نیست' : '';
     if (progress.unsynced) { dirty = true; flush(); }
+    // فهرست معادن منتظر نمایش صفحه نمی‌ماند.
+    head.append(await minePicker(view, status), status);
   } catch (e) {
+    reveal();
     head.append(status);
     status.textContent = `دریافت فایل ناموفق بود: ${e.message}`;
   }
