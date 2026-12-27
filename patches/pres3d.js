@@ -1,6 +1,6 @@
 /* صحنه‌های سه‌بعدی رندرشده با بلندر در هر چهار ارائه */
 (function(){
-const U='https://raw.githubusercontent.com/samtqorve-lab/-/main/media/scene';
+const U='https://raw.githubusercontent.com/samtqorve-lab/-/main/media/view';
 const make=i=>{const m=document.createElement('img');m.className='p3dimg';m.src=U+i+'.webp';m.alt='صحنهٔ سه‌بعدی';
  m.style.cssText='display:block;width:100%;max-width:720px;margin:0 auto 12px;border-radius:14px;box-shadow:0 8px 30px #0006';
  m.onerror=()=>m.remove();return m};

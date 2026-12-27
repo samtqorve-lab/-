@@ -1,4 +1,4 @@
-"""Looping 3D scenes for the four presentations, written to media/scene{0..3}.webp."""
+"""Looping 3D scenes for the four presentations, written to media/view{0..3}.webp."""
 import bpy, bmesh, math, random, sys, os, re, base64, glob, subprocess
 from mathutils import Vector, Euler, noise
 
@@ -12,7 +12,7 @@ def driver():
     os.makedirs('media', exist_ok=True)
     for i in range(4):
         subprocess.check_call([sys.executable, os.path.abspath(__file__), str(i)])
-        subprocess.run(['git', 'add', f'media/scene{i}.webp'], check=True)
+        subprocess.run(['git', 'add', f'media/view{i}.webp'], check=True)
 
 def mat(color, rough=.5, metal=0., emit=0., alpha=1., bump=0., scale=8., var=0.):
     m = bpy.data.materials.new('m'); m.use_nodes = True
@@ -119,7 +119,7 @@ def soil_scene():
     stones = [mat((v, v * .9, v * .75), .8) for v in (.15, .25, .4)]
     for _ in range(260):
         ball(random.uniform(.015, .05), (random.uniform(-3.4, 3.4), -1.5, random.uniform(-1.75, -.75)), random.choice(stones), seg=8)
-    sat = satellite(.6); sat.location = (-1.6, 0, 1.9)
+    sat = satellite(.6); sat.location = (-1.6, 0, 1.25)
     waves = [(ring(.5, .025, mat(c, emit=4)), depth, k) for k, (c, depth) in
              enumerate((((.1, .5, 1), .25), ((.2, 1, .3), .7), ((1, .2, .05), 1.6)))]
     camera((2.6, -9.5, 2.4), (0, 0, -.35), 50)
@@ -158,10 +158,10 @@ def mine_scene():
         for y in (-.55, .55): line((0, 0, -.1), (x, y, -1.7), .006, beam, drone)
     for i in range(16):
         a = i * math.tau / 16; box((.14, .1, .04), (2.6 * math.cos(a), 2.6 * math.sin(a), 1.35), beam)
-    camera((0, -10.5, 6.4), (0, 0, -.4), 50)
+    camera((0, -10.5, 6.4), (0, 0, .05), 48)
     def update(t):
         a = t * math.tau
-        drone.location = (2.6 * math.cos(a), 2.6 * math.sin(a), 1.6)
+        drone.location = (2.6 * math.cos(a), 2.6 * math.sin(a), .75)
         for k, e in enumerate(trucks):
             b = a / 3 + k * math.tau / 3
             e.location = (1.95 * math.cos(b) / .85, 1.95 * math.sin(b), -.95); e.rotation_euler.z = b + math.pi / 2
@@ -226,10 +226,10 @@ def render(i, only=None):
         bpy.ops.render.render(write_still=True)
         frames.append(Image.open(S.render.filepath).convert('RGB'))
     if only is None:
-        frames[0].save(f'media/scene{i}.webp', save_all=True, append_images=frames[1:], duration=100, loop=0, quality=76)
+        frames[0].save(f'media/view{i}.webp', save_all=True, append_images=frames[1:], duration=100, loop=0, quality=76)
 
 a = [x for x in sys.argv[1:] if x.isdigit()]
 if os.path.basename(sys.argv[0]) == 'model_zzzz_pres.py' and a:
     render(int(a[0]))
-elif os.path.basename(sys.argv[0]) == 'satellite_parts.py':
+elif __name__ == '<run_path>':
     driver()
