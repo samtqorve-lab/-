@@ -138,7 +138,7 @@ def render(i, only=None):
                 a = Vector(e.location); d = Vector((0, y, 0)) - a
                 e.rotation_euler.z = math.atan2(d.y, d.x) + math.pi / 2
                 r.location = a + d / 2; r.scale.z = d.length; r.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-        cam = ((0, -7.5, 8), (0, .4, 0), 45)
+        cam = ((0, -9, 11), (0, -.35, 0), 45)
     else:           # visual pathway, seen from above
         eyes = [eyeball((x, -2.6, 0), .5) for x in (-1.4, 1.4)]
         for e in eyes: e.rotation_euler.z = math.pi
@@ -153,7 +153,7 @@ def render(i, only=None):
             f.append(flow(path, m, 6))
         def update(t):
             for m in f: m(t)
-        cam = ((0, -3.5, 11), (0, -.1, 0), 55)
+        cam = ((0, -4.2, 13), (0, -.45, 0), 52)
 
     camera(*cam)
     S.render.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = False
