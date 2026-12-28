@@ -6,6 +6,11 @@ export function setupTechHome(shell) {
   const story = (label) => [...shell.querySelectorAll('.story')].find((b) => b.querySelector('.story-label')?.textContent === label);
   const faceCard = find('.card h3', 'عکس سینه‌کار')?.parentElement;
 
+  // ردیف میانبرهای بالا تکرار منوی کناری است؛ پنهان می‌شود (جای آن بعداً اسلایدشو می‌آید).
+  // از DOM حذف نمی‌شود چون دکمه‌ی دوربین برای «ماشین‌آلات» و «حادثه» روی همین دکمه‌ها کلیک می‌کند.
+  const storiesRow = shell.querySelector('.stories');
+  if (storiesRow) storiesRow.style.display = 'none';
+
   // دکمه‌ی دوربین وسط تب‌بار بنشیند (مثل اینستاگرام)، نه شناور در گوشه
   const cam = shell.querySelector('.bottom-nav-item:nth-child(3)');
   if (cam) cam.style.cssText = 'position:static;flex:none;align-self:center;width:46px;height:46px;border-radius:14px;margin:0 12px;box-shadow:none';
