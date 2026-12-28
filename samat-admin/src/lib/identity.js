@@ -46,10 +46,35 @@ async function logIdentityReviewAudit(department, action, row, extra) {
   }
 }
 
+/**
+ * بازه‌ی احراز هویت مجدد این کاربر را از ادمین می‌پرسد.
+ * اگر ردیف کاربر برای تاییدکننده قابل‌خواندن نباشد (مثلاً بازرس)، چیزی پرسیده نمی‌شود.
+ * @returns {Promise<number|null|undefined>} عدد روز، null یعنی بازه‌ی عمومی، undefined یعنی بدون تغییر
+ */
+async function askReverifyDays(email) {
+  const { data } = await sb.from('user_roles').select('identity_reverify_days').eq('email', email).limit(1);
+  if (!data || !data[0]) return undefined;
+  const answer = window.prompt(
+    'این مسئول هر چند روز یک‌بار دوباره داخل محدوده‌ی معدن احراز هویت کند؟ (خالی = بازه‌ی عمومی)',
+    data[0].identity_reverify_days || '',
+  );
+  if (answer === null) throw new Error('تایید لغو شد');
+  const text = answer.trim().replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  if (!text) return null;
+  const days = Number(text);
+  if (!Number.isInteger(days) || days < 1 || days > 3650) throw new Error('تعداد روز باید عددی بین ۱ تا ۳۶۵۰ باشد');
+  return days;
+}
+
 export async function approveIdentity(department, row) {
+  const days = await askReverifyDays(row.email);
+  if (days !== undefined) {
+    const { error: daysErr } = await sb.from('user_roles').update({ identity_reverify_days: days }).eq('email', row.email);
+    if (daysErr) throw daysErr;
+  }
   const { error } = await sb.rpc('review_identity_verification', { id_in: row.id, approve_in: true, reason_in: null });
   if (error) throw error;
-  await logIdentityReviewAudit(department, '✅ تایید شد', row);
+  await logIdentityReviewAudit(department, '✅ تایید شد', row, days ? `بازه‌ی احراز هویت: ${days} روز` : undefined);
 }
 
 export async function rejectIdentity(department, row, reason) {

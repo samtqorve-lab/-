@@ -24,20 +24,34 @@ export async function fetchLastRejectReason(email, kind) {
   return (data && data[0] && data[0].reject_reason) || '';
 }
 
-const MONTHLY_IDENTITY_MS_DEFAULT = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTHLY_IDENTITY_MS_DEFAULT = 30 * DAY_MS;
 
 export async function loadIdentitySettings() {
   let monthlyMs = MONTHLY_IDENTITY_MS_DEFAULT;
-  let reminderMs = 5 * 24 * 60 * 60 * 1000;
+  let reminderMs = 5 * DAY_MS;
   try {
     const { data } = await sb.from('public_settings').select('key,value').in('key', ['identity_reverify_interval_days', 'identity_reverify_reminder_days']);
     (data || []).forEach((r) => {
       const n = parseInt(r.value, 10);
       if (!n || n < 1) return;
-      if (r.key === 'identity_reverify_interval_days') monthlyMs = n * 24 * 60 * 60 * 1000;
-      if (r.key === 'identity_reverify_reminder_days') reminderMs = n * 24 * 60 * 60 * 1000;
+      if (r.key === 'identity_reverify_interval_days') monthlyMs = n * DAY_MS;
+      if (r.key === 'identity_reverify_reminder_days') reminderMs = n * DAY_MS;
     });
   } catch { /* مقادیر پیش‌فرض باقی می‌مانند */ }
+  // بازه‌ی اختصاصی همین کاربر (تعیین‌شده توسط ادمین) بر بازه‌ی عمومی مقدم است
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      const { data } = await sb.from('user_roles').select('identity_reverify_days').eq('email', session.user.email).limit(1);
+      const days = data && data[0] && data[0].identity_reverify_days;
+      if (days) {
+        monthlyMs = days * DAY_MS;
+        // تا در بازه‌های کوتاه، یادآوری تمام مدت روی صفحه نماند
+        reminderMs = Math.min(reminderMs, monthlyMs / 4);
+      }
+    }
+  } catch { /* بازه‌ی عمومی اعمال می‌شود */ }
   return { monthlyMs, reminderMs };
 }
 
