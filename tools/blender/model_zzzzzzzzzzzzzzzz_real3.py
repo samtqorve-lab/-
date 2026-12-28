@@ -50,7 +50,7 @@ def render(C):
         ms = [mat(hsv(k / 12), .8, emit=.25) for k in range(12)]
         for m in ms: o.data.materials.append(m)
         faces = [(p, bowl(p.center.x, p.center.y), p.center.x) for p in o.data.polygons]
-        sat = satellite(.55); sat.location = (-3.2, 0, 3.2); pulse = beam((.2, .8, 1), .03)
+        sat = satellite(.55); sat.location = (-3.2, 0, 3.2); pulse = beam((.2, .8, 1), .03); cam = ((0, -11, 6.5), (0, 0, 1.1), 40)
         def frame(t):
             sweep = -4 + 10 * t
             for p, d, x in faces:
@@ -155,7 +155,7 @@ def render(C):
                 for k in range(5):
                     o = box((.49, .49, .24), (x, y, -.12 - k * .25), ms[k])
                     if k < depth: blocks.append((o, k + .3 * random.random()))
-        d = drone(); blocks.sort(key=lambda b: b[1]); cam = ((0, -8, 7), (0, 0, -.5), 46)
+        box((8, 6, .1), (0, 0, -1.3), ms[4]); d = drone(); blocks.sort(key=lambda b: b[1]); cam = ((0, -8, 7), (0, 0, -.5), 46)
         def frame(t):
             n = int(len(blocks) * min(1, t * 1.25))
             for i, (o, _) in enumerate(blocks): o.hide_render = i < n
@@ -178,7 +178,7 @@ def render(C):
         sat = satellite(.65); sat.location = (0, 0, 3.6)
         down, up = beam((1, .7, .05), .05), beam((.1, .8, 1), .05)
         base = [(v, v.co.x, v.co.y) for v in o.data.vertices]
-        cam = ((0, -11, 4.5), (0, 0, 1.3), 48)
+        cam = ((0, -11, 4.5), (0, 0, 1.9), 42)
         def frame(t):
             for v, x, y in base:
                 v.co.z = .16 * math.sin(1.8 * x + y - t * math.tau) + .07 * math.sin(3.5 * y - 2 * t * math.tau)
