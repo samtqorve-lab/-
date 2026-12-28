@@ -1,4 +1,5 @@
 import { el } from '../../lib/dom.js';
+import { setupTechHome } from './techHome.js';
 
 /**
  * اجزای رابط کاربری به سبک اینستاگرام: آیکن‌های خطیِ SVG، دکمه‌ی آیکنی، ردیف «استوری»
@@ -13,6 +14,7 @@ const PATHS = {
   list: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
   alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18h.01"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
 
@@ -55,7 +57,14 @@ export function buildStoriesRow(items) {
  */
 export function buildBottomNav(items) {
   const nav = el('nav', { class: 'bottom-nav' });
-  items.forEach((it) => {
+  let openCameraSheet = null;
+  items.forEach((item) => {
+    let it = item;
+    // دکمه‌ی وسطِ پنل مسئول فنی: دوربین (بعد از سوار شدن صفحه فعال می‌شود)
+    if (it.center && it.label === 'گزارش') {
+      it = { ...it, icon: 'camera', label: 'عکس', onClick: () => openCameraSheet?.() };
+      setTimeout(() => { const shell = nav.closest('.app-shell'); if (shell) openCameraSheet = setupTechHome(shell); });
+    }
     const ico = el('span', { class: 'bn-ico' });
     ico.innerHTML = icon(it.icon, { filled: !!it.active, size: it.center ? 28 : 24 });
     nav.append(el('button', {
