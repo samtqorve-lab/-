@@ -1,0 +1,22 @@
+/* شش موضوع کاربردی: هوش مصنوعی و فناوری‌های نو در GIS */
+(function(){
+const first=document.getElementById('ppn'),back=document.querySelector('#idk [data-iv="main"]');if(!first||!back)return;
+const list=a=>'<ul>'+a.map(x=>'<li dir="auto">'+x+'</li>').join('')+'</ul>';
+// [عنوان، پرسش، مبانی، داده و ابزار، مراحل، خروجی، محدودیت، منابع]
+const P=[
+['💬 دستیار هوشمند GIS: کار با QGIS به زبان طبیعی','آیا می‌توان با یک جملهٔ فارسی تحلیل مکانی اجرا کرد؟',['مدل زبانی درخواست را به دستور یا کد PyQGIS تبدیل می‌کند','پروتکل MCP مدل را به ابزارهای QGIS وصل می‌کند'],['QGIS','افزونهٔ QGIS MCP','لایهٔ محدوده‌های معدنی و راه‌ها'],['نصب و اتصال','درخواست ساده مانند حریم‌بندی','بازبینی کد پیش از اجرا','مقایسه با تحلیل دستی'],'نقشهٔ معادن نزدیک روستا یا رودخانه همراه با کد تولیدشده','پاسخ مدل ممکن است نادرست باشد و دادهٔ محرمانه نباید ارسال شود',['github.com/jjsantos01/qgis_mcp','docs.qgis.org']],
+['⛏️ اکتشاف معدن با دادهٔ ابرطیفی و یادگیری ماشین','کدام پهنه‌ها نشانهٔ دگرسانی و کانی‌سازی دارند؟',['هر کانی در فروسرخ موج کوتاه اثر طیفی ویژه‌ای دارد','طبقه‌بند از نمونه‌های معلوم، پهنه‌های مشابه را می‌یابد'],['EMIT','EnMAP و PRISMA','آرشیو ASTER','نقشهٔ زمین‌شناسی'],['تصحیح تصویر','انتخاب طیف مرجع','طبقه‌بندی SAM طیفی یا Random Forest','نمونه‌برداری صحرایی'],'نقشهٔ پهنه‌های امیدبخش برای بازدید','پوشش گیاهی و خاک نشانه‌ها را پنهان می‌کند و نقشه اثبات ذخیره نیست',['earth.jpl.nasa.gov/emit','enmap.org']],
+['🚁 پهپاد و هوش مصنوعی برای برداشت حجم معدن','در یک دورهٔ زمانی چه حجمی برداشت شده است؟',['فتوگرامتری SfM از عکس‌های هم‌پوشان مدل سه‌بعدی می‌سازد','اختلاف دو مدل ارتفاعی حجم خاکبرداری را می‌دهد'],['پهپاد با RTK یا نقاط کنترل','OpenDroneMap','QGIS'],['طراحی پرواز','ساخت DSM','حذف ماشین‌آلات با تشخیص خودکار','تفاضل دو تاریخ'],'نقشه و عدد حجم برداشت','دقت به نقاط کنترل وابسته است و پرواز مجوز می‌خواهد',['opendronemap.org']],
+['🗺️ پایش تغییر کاربری و برداشت غیرمجاز','کجا زمین تازه دست‌خورده است؟',['مقایسهٔ تصاویر دو زمان، تغییر را آشکار می‌کند','Dynamic World احتمال کلاس‌های پوشش زمین را در ۱۰ متر می‌دهد'],['Sentinel-2','Dynamic World','محدودهٔ پروانه‌ها'],['ساخت ترکیب فصلی دو سال','یافتن افزایش خاک برهنه','حذف داخل محدودهٔ مجاز','بازدید میدانی'],'فهرست نقاط مشکوک برای بررسی','شخم و راه‌سازی هم تغییر ایجاد می‌کند و نتیجه سند تخلف نیست',['dynamicworld.app','dataspace.copernicus.eu']],
+['⛰️ پهنه‌بندی خطر زمین‌لغزش با یادگیری ماشین','کدام دامنه‌ها مستعد لغزش‌اند؟',['مدل رابطهٔ لغزش‌های گذشته با شیب، سنگ، بارش و راه را می‌آموزد','روش SHAP سهم هر عامل را توضیح می‌دهد'],['Copernicus DEM','نقشهٔ زمین‌شناسی','فهرست لغزش‌های ثبت‌شده','Python و scikit-learn'],['ساخت لایه‌های عامل','آموزش Random Forest یا XGBoost','اعتبارسنجی مکانی','تفسیر با SHAP'],'نقشهٔ حساسیت همراه با سنجهٔ AUC','فهرست ناقص لغزش‌ها مدل را سوگیر می‌کند',['dataspace.copernicus.eu','shap.readthedocs.io']],
+['☁️ GIS ابری‌بومی: STAC، COG و GeoParquet','چگونه بدون دانلود کل داده آن را تحلیل کنیم؟',['COG اجازه می‌دهد فقط بخش لازم تصویر خوانده شود','STAC جست‌وجوی تصاویر را استاندارد می‌کند','GeoParquet دادهٔ برداری حجیم را فشرده و سریع نگه می‌دارد'],['pystac-client','DuckDB با افزونهٔ spatial','QGIS'],['جست‌وجو در کاتالوگ STAC','خواندن محدوده از COG','پرس‌وجو با DuckDB','مقایسهٔ زمان و حجم'],'مقایسهٔ سرعت با روش دانلود کامل','به اینترنت پایدار و دسترسی به سرویس نیاز دارد',['stacspec.org','cogeo.org','geoparquet.org']]
+];
+const css=document.createElement('style');
+css.textContent=[...document.querySelectorAll('style')].map(s=>s.textContent).find(t=>t.startsWith('#ppn{')).replaceAll('#ppn','#ppg');
+document.head.appendChild(css);
+const el=first.cloneNode(true);el.id='ppg';el.classList.remove('show');document.body.appendChild(el);
+let S=[],I=0;
+function go(i){I=Math.max(0,Math.min(S.length-1,i));el.querySelector('header b').textContent=(I+1).toLocaleString('fa-IR')+' / '+S.length.toLocaleString('fa-IR');el.querySelector('main').innerHTML=S[I]}
+el.addEventListener('click',e=>{const q=e.target.closest('[data-q]')?.dataset.q;if(q==='x')el.classList.remove('show');else if(q)go(I+(q==='next'?1:-1))});
+P.forEach(p=>{const b=document.createElement('button');b.type='button';b.className=back.className;b.textContent=p[0];b.onclick=()=>{S=['<h2>'+p[0]+'</h2><p>'+p[1]+'</p><p>ارائه‌دهنده: بهزاد نازه، دانشگاه کردستان</p>','<h2>مبانی</h2>'+list(p[2]),'<h2>داده و ابزار</h2>'+list(p[3]),'<h2>مراحل کار</h2>'+list(p[4]),'<h2>نتایج، محدودیت‌ها و منابع</h2><h3>خروجی مورد انتظار</h3><p>'+p[5]+'</p><h3>محدودیت</h3><p>'+p[6]+'</p><h3>منابع</h3>'+list(p[7])];el.classList.add('show');go(0)};back.before(b)});
+})();
