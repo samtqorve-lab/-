@@ -1,0 +1,24 @@
+name: fire
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/fire.yml]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pystac-client odc-stac rasterio pillow numpy
+      - run: AWS_NO_SIGN_REQUEST=YES python tools/fire.py
+      - run: |
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add media/fire
+          git commit -m fire
+          git pull --rebase
+          git push
