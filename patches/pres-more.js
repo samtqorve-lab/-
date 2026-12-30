@@ -18,13 +18,13 @@ rsr:[
 ['دسترسی به داده',['Sentinel-1 رایگان و مناسب سری زمانی','Umbra و Capella نمونه‌دادهٔ باز دارند','تصویر سفارشی تجاری معمولاً هزینه دارد'],'برای شروع پژوهش، دادهٔ رایگان را امتحان کنید و داده تجاری را برای پرسش‌های دقیق نگه دارید.'],
 ['طرح یک مطالعهٔ سیل',['تصویر پیش و پس از سیل با مسیر یکسان','کالیبراسیون، کاهش لکه و تصحیح زمینی','آستانه‌گذاری آب و حذف آب دائمی','کنترل با بازدید یا تصویر نوری'],'با این چهار گام می‌توان نقشهٔ اولیهٔ پهنهٔ سیل ساخت.']]};
 const fa=n=>n.toLocaleString('fa-IR'),num=s=>+String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-const KEY={rsn:'NISAR',rsb:'Biomass',rsr:'SAR'};
+const KEY={rsn:'NISAR',rsb:'Biomass',rsr:'کوچک SAR'};
 Object.keys(M).forEach(id=>{
 const el=document.getElementById(id);if(!el)return;
 const X=M[id],main=el.querySelector('main'),head=el.querySelector('header b');
 let N=0,P=0,v=0,o=0,pass=false;
 const label=()=>head.textContent=fa(v+1)+' / '+fa(N+X.length);
-const click=q=>{pass=true;el.querySelector('[data-q="'+q+'"]').click();pass=false};
+const click=q=>{pass=true;el.querySelector('[data-q="'+q+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));pass=false};
 const init=()=>{N=num(head.textContent.split('/')[1]);P=N-2;v=o=0;if(N)label()};
 document.querySelectorAll('#idk button').forEach(b=>{if(b.textContent.includes(KEY[id]))b.addEventListener('click',()=>setTimeout(init))});
 el.addEventListener('click',e=>{
