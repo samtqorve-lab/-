@@ -1,0 +1,24 @@
+name: crop
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/crop.yml]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pystac-client odc-stac rasterio pillow numpy
+      - run: AWS_NO_SIGN_REQUEST=YES python tools/crop.py
+      - run: |
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add media/crop
+          git commit -m crop
+          git pull --rebase
+          git push
