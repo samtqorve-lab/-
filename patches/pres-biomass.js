@@ -1,25 +1,63 @@
-/* ارائهٔ کامل Biomass و جنگل‌های زاگرس */
+/* ارائهٔ تفصیلی Biomass و جنگل‌های زاگرس: هر اسلاید با متن ساده و انیمیشن */
 (function(){
 const base=document.getElementById('rsg'),st=[...document.querySelectorAll('style')].find(s=>s.textContent.startsWith('#rsg{'));
 const btn=[...document.querySelectorAll('#idk button')].find(b=>b.textContent.includes('Biomass'));
 if(!base||!st||!btn)return;
-const css=document.createElement('style');css.textContent=st.textContent.replaceAll('#rsg','#rsb')+'#rsb svg{width:100%;height:auto}';document.head.appendChild(css);
+const css=document.createElement('style');css.textContent=st.textContent.replaceAll('#rsg','#rsb')+'#rsb canvas{width:100%;max-width:560px;display:block;margin:8px auto;border-radius:12px;background:#0d1b33}';document.head.appendChild(css);
 const el=base.cloneNode(true);el.id='rsb';el.classList.remove('show');document.body.appendChild(el);
-const s=(t,a,say)=>'<h2>'+t+'</h2><ul>'+a.map(x=>'<li dir="auto">'+x+'</li>').join('')+'</ul><p><b>متن ارائه:</b> '+say+'</p>';
-const wave=(x,y,c,n)=>'<path d="M'+x+' 10V'+y+'" stroke="'+c+'" stroke-width="4" stroke-dasharray="8 6"><animate attributeName="stroke-dashoffset" values="28;0" dur="1s" repeatCount="indefinite"/></path><text x="'+x+'" y="196" text-anchor="middle" fill="currentColor" font-size="14">'+n+'</text>';
-const tree=x=>'<path d="M'+x+' 175V95" stroke="#7a5230" stroke-width="8"/><ellipse cx="'+x+'" cy="75" rx="32" ry="40" fill="#3f8f4a" opacity=".6"/>';
-const anim='<svg viewBox="0 0 320 200" role="img" aria-label="نفوذ باندها">'+[45,122,199,276].map(tree).join('')+'<path d="M0 175H320" stroke="currentColor"/>'+wave(45,42,'#e0562b','X')+wave(122,70,'#e0a12b','C')+wave(199,130,'#2b7de9','L')+wave(276,175,'#7b3fd1','P')+'</svg>';
+const fa=n=>n.toLocaleString('fa-IR',{maximumFractionDigits:1});
+let g,raf=0,I=0;
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+const T=(s,x,y,c)=>{g.fillStyle=c||'#fff';g.font='17px sans-serif';g.textAlign='center';g.direction='rtl';g.fillText(s,x,y)};
+const L=(p,c,w)=>{g.strokeStyle=c;g.lineWidth=w||3;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()};
+const D=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const sat=(x,y)=>{R(x-10,y-8,20,16,'#e0a93e');g.strokeStyle='#cfe0ff';g.lineWidth=2;g.beginPath();g.arc(x,y-28,20,0,7);g.stroke();L([[x,y-8],[x,y-18]],'#cfe0ff',2)};
+const tree=(x,y,s)=>{L([[x,y],[x,y-55*s]],'#8a5a33',9*s);D(x,y-68*s,27*s,'#2f8f4e')};
+const wave=(x,y0,y1,len,t,c)=>{const p=[];for(let y=y0;y<=y1;y+=3)p.push([x+11*Math.sin(y/len*6.283-t*7),y]);L(p,c)};
+const ground=()=>R(0,250,480,50,'#8a6a42');
+const A={
+orbit(t){D(240,165,80,'#2a6fa9');D(218,148,28,'#4c9a5a');const a=t*.7,x=240+115*Math.cos(a),y=165+115*Math.sin(a);L([[x,y],[240+80*Math.cos(a),165+80*Math.sin(a)]],'#c58bff');sat(x,y);T('مدار خورشیدآهنگ، حدود ۶۶۶ کیلومتر (طرح‌وار)',240,22)},
+bands(t){ground();[['X',60,185,14,'#ff7b6b'],['C',180,195,28,'#ffd27a'],['L',300,230,75,'#8fd3ff'],['P',420,250,150,'#c58bff']].forEach(([n,x,end,len,c])=>{tree(x,250,1.3);wave(x,30,end,len,t,c);T(n,x,285,c)})},
+carbon(t){ground();tree(150,250,2);for(let i=0;i<9;i++){const f=(t*.3+i/9)%1;D(20+f*120,40+f*130+(i%3)*12,5,'#cfe0ff')}T('CO₂',60,30);T('کربن در تنه، شاخه و ریشه',340,120);T('حدود نیمی از زی‌تودهٔ خشک کربن است',340,150,'#63e6a0')},
+pol(t){const n=Math.floor(t)%4,[a,b]=[['H','H'],['H','V'],['V','H'],['V','V']][n];tree(240,250,1.8);ground();sat(60,90);const v=(t%1);D(70+170*v,100+60*v,9,'#c58bff');T('ارسال '+a+' ، دریافت '+b,240,30);T('چهار ترکیب قطبش',370,90,'#ffd27a')},
+tomo(t){ground();[140,240,340].forEach(x=>tree(x,250,1.6));for(let i=0;i<3;i++){const x=70+i*55;sat(x,60+i*8);L([[x,68+i*8],[240,190]],'#8a7fd0',1)}const h=250-((t*40)%140);L([[80,h],[400,h]],'#ffd27a',3);T('برش در ارتفاع '+fa((250-h)/5)+' متر (فرضی)',240,285)},
+slope(t){const a=.2+.35*(1+Math.sin(t))/2,y=x=>270-(x-40)*Math.tan(a)*.6;L([[40,270],[440,y(440)]],'#a87c48',8);[140,240,340].forEach(x=>tree(x,y(x),.8));sat(60,60);[140,240,340].forEach(x=>L([[60,70],[x,y(x)-50]],'#c58bff',1));T('شیب دامنه: '+fa(Math.atan(Math.tan(a)*.6)*57.3)+' درجه',330,30)},
+sparse(t){ground();tree(70,250,1.1);tree(250,250,.9);tree(410,250,1.2);for(let i=0;i<5;i++){const x=110+i*65;wave(x,30,250,150,t,'#c58bff');D(x,250,8+4*Math.sin(t*5+i),'#ffd27a')}T('در جنگل تنک، خاک هم در سیگنال سهم دارد',240,22)},
+plot(t){R(60,40,220,220,'#24523a');for(let i=0;i<14;i++){const on=i<Math.floor(t*3)%15;D(80+(i*67)%180,62+(i*89)%175,9+i%4*3,on?'#ffd27a':'#4c9a5a')}T('قطعه‌نمونه',170,28);T('قطر تنه',385,100);T('ارتفاع',385,150);T('قطر تاج',385,200)},
+curve(t){const k=Math.min(1,(t%6)/4),line=(f,c)=>{const p=[];for(let x=0;x<=k;x+=.01)p.push([50+400*x,260-220*f(x)]);L(p,c)};L([[50,30],[50,260],[460,260]],'#789',2);line(x=>.45*(1-Math.exp(-x*12)),'#ffd27a');line(x=>.9*(1-Math.exp(-x*2.2)),'#c58bff');T('C: زود اشباع می‌شود',190,135,'#ffd27a');T('P',420,60,'#c58bff');T('زی‌توده ← (طرح‌وار)',255,285);T('پاسخ رادار',100,25)},
+mask(t){R(0,0,480,300,'#14305a');[[40,50,110,70],[70,140,60,100],[200,50,80,55],[215,120,80,110],[285,45,140,90],[380,190,60,45]].forEach(r=>R(...r,'#3d7a4a'));g.fillStyle='rgba(255,80,80,.45)';g.fillRect(20,30,160,110);g.fillRect(190,30,100,70);D(303,108,6+2*Math.sin(t*5),'#ffd27a');T('محدودشده (بسیار تقریبی)',100,25,'#ff9b9b');T('ایران: باید بررسی شود',350,160,'#ffd27a');T('نقشهٔ مفهومی، نه نقشهٔ رسمی',240,285)},
+flow(t,a){const n=a.length,h=270/n,on=Math.floor(t)%n;a.forEach((s,i)=>{R(70,15+i*h,340,h-12,i===on?'#2f6fd0':'#1d3355');T(s,240,15+i*h+(h-12)/2+6)})}
+};
 const S=[
-s('Biomass و جنگل‌های زاگرس',['وزن کردن جنگل از فضا','ارائه‌دهنده: بهزاد نازه، دانشگاه کردستان'],'جنگل چقدر زی‌توده و کربن دارد؟'),
-s('ماهوارهٔ Biomass',['مأموریت آژانس فضایی اروپا، پرتاب ۲۹ آوریل ۲۰۲۵','رادار باند P (۴۳۵ MHz، طول موج حدود ۷۰ cm)','اندازه‌گیری زی‌توده و ارتفاع جنگل، با توموگرافی'],'نخستین رادار باند P در فضا است.'),
-'<h2>نفوذ موج در تاج</h2>'+anim+'<p>طرح ساده‌شده: موج بلندتر عمیق‌تر می‌رود. X و C بیشتر از برگ‌ها و P از تنه و شاخهٔ بزرگ بازمی‌گردد.</p>',
-s('پوشش: یک هشدار مهم',['رادار در دید رادارهای SOTR آمریکا خاموش است','محدودیت عمدتاً آمریکای شمالی و اروپا را حذف می‌کند','پوشش زاگرس را تأیید نکرده‌ایم؛ باید نقشهٔ برداشت ESA دیده شود'],'پیش از وعدهٔ تحلیل داده، پوشش منطقه را بررسی می‌کنیم.'),
-s('روش پیشنهادی برای زاگرس',['قطعه‌نمونه‌های زمینی: قطر، ارتفاع و تاج درختان','دادهٔ کمکی: GEDI، Sentinel-1 و Sentinel-2','مدل رگرسیون (مثلاً Random Forest) و اعتبارسنجی مستقل'],'حتی بدون دادهٔ Biomass هم می‌توان زی‌توده را برآورد کرد.'),
-s('چالش جنگل زاگرس',['جنگل بلوط تُنُک است و خاک در سیگنال سهم دارد','شیب کوهستان اعوجاج راداری ایجاد می‌کند','نمونهٔ زمینی محلی ضروری است'],'مدل جنگل‌های استوایی را نباید مستقیم برای زاگرس به کار برد.'),
-s('جمع‌بندی و منابع',['باند P به بخش اصلی زی‌توده حساس است','earth.esa.int (Biomass)','gedi.umd.edu','Quegan et al. (2019), Remote Sensing of Environment'],'ترکیب ماهواره و نمونهٔ زمینی راه مطمئن است.')];
-let I=0;
-const fa=n=>n.toLocaleString('fa-IR');
-function go(i){I=Math.max(0,Math.min(S.length-1,i));el.querySelector('header b').textContent=fa(I+1)+' / '+fa(S.length);el.querySelector('main').innerHTML=S[I]}
-el.addEventListener('click',e=>{const q=e.target.closest('[data-q]')?.dataset.q;if(q==='x')el.classList.remove('show');else if(q)go(I+(q==='next'?1:-1))});
+['Biomass و جنگل‌های زاگرس',['وزن کردن جنگل از فضا','ارائه‌دهنده: بهزاد نازه، دانشگاه کردستان'],'جنگل چقدر زی‌توده و کربن دارد؟','orbit'],
+['نقشهٔ راه',['زی‌توده و کربن','ماهوارهٔ Biomass','چالش‌های زاگرس','روش پیشنهادی'],'اول مفهوم، بعد ابزار و در آخر کاربرد.','flow',['مفهوم','ماهواره','چالش','روش']],
+['زی‌توده چیست؟',['جرم خشک مادهٔ زنده در واحد سطح','واحد رایج: تن بر هکتار','زی‌تودهٔ روی زمین: تنه، شاخه و برگ'],'زی‌توده یعنی وزن خشک جنگل.','carbon'],
+['چرا مهم است؟',['جنگل مخزن کربن است','قطع و آتش‌سوزی بخشی از کربن را آزاد می‌کند','اندازه‌گیری میدانی در سطح وسیع دشوار است'],'برای مدیریت جنگل باید بدانیم کجا چقدر زی‌توده داریم.','carbon'],
+['ماهوارهٔ Biomass',['آژانس فضایی اروپا (ESA)','پرتاب: ۲۹ آوریل ۲۰۲۵ با موشک Vega-C','نخستین رادار باند P در فضا'],'مأموریت اصلی آن شناخت جنگل‌های زمین است.','orbit'],
+['مشخصات رادار',['بسامد ۴۳۵ MHz، طول موج حدود ۷۰ cm','آنتن بازشوندهٔ ۱۲ متری','طول مأموریت برنامه‌ریزی‌شده: ۵٫۵ سال'],'آنتن بزرگ مثل یک چتر در فضا باز می‌شود.','orbit'],
+['نفوذ موج در تاج',['X و C بیشتر به برگ و شاخهٔ نازک حساس‌اند','L عمیق‌تر می‌رود','P به تنه، شاخهٔ بزرگ و زمین می‌رسد'],'هرچه موج بلندتر باشد، اجزای بزرگ‌تر را بهتر می‌بیند.','bands'],
+['اشباع سیگنال',['پس از حدی، افزایش زی‌توده سیگنال را کم‌تر تغییر می‌دهد','موج کوتاه زودتر اشباع می‌شود','باند P هم بی‌نهایت حساس نیست'],'اشباع یعنی رادار دیگر تفاوت دو جنگل پرپشت را خوب نمی‌بیند.','curve'],
+['پلاریمتری',['ارسال و دریافت در قطبش افقی و قائم','چهار ترکیب: HH، HV، VH، VV','HV معمولاً به حجم گیاه حساس‌تر است'],'قطبش یعنی جهت نوسان موج.','pol'],
+['تداخل‌سنجی قطبشی',['مقایسهٔ فاز در چند گذر','برآورد ارتفاع جنگل','تغییرات بین گذرها خطا می‌سازد'],'اختلاف فاز اطلاعاتی دربارهٔ ارتفاع پراکنش‌کننده‌ها دارد.','tomo'],
+['توموگرافی',['ترکیب چند دید با زاویهٔ کمی متفاوت','دیدن ساختار قائم جنگل در چند لایه','در مرحلهٔ نخست مأموریت انجام می‌شود'],'مانند سی‌تی‌اسکن، جنگل لایه‌لایه دیده می‌شود.','tomo'],
+['محصولات',['زی‌تودهٔ روی زمین','ارتفاع جنگل','نقشهٔ آشفتگی و قطع','تفکیک نقشهٔ زی‌توده حدود ۲۰۰ متر'],'هر پیکسل نقشه حدود چهار هکتار است.','flow',['دادهٔ راداری','ارتفاع جنگل','زی‌توده','تغییرات']],
+['پوشش: هشدار مهم',['رادارهای ردیابی فضایی آمریکا (SOTR) همین بسامد را دارند','در دید آن‌ها رادار Biomass مجاز به کار نیست','آمریکای شمالی و اروپا عمدتاً محدود شده‌اند','پوشش زاگرس تأیید نشده؛ نقشهٔ برداشت ESA دیده شود'],'پیش از وعدهٔ تحلیل داده، پوشش منطقه را بررسی می‌کنیم.','mask'],
+['جنگل زاگرس',['جنگل نیمه‌خشک با غلبهٔ بلوط','نقش مهم در حفظ خاک و آب','تهدیدها: آتش، چرای دام، آفت و خشکسالی'],'زاگرس با جنگل‌های استوایی تفاوت بزرگی دارد.','sparse'],
+['چالش: جنگل تنک',['تاج‌ها پیوسته نیستند','خاک و سنگ در سیگنال سهم دارند','زی‌تودهٔ کم، نسبت خطا را بزرگ می‌کند'],'رادار درخت و زمین را با هم می‌شنود.','sparse'],
+['چالش: کوهستان',['شیب شدت برگشتی را تغییر می‌دهد','سایه و روی‌هم‌افتادگی راداری','تصحیح با مدل رقومی ارتفاع لازم است'],'دو جنگل یکسان روی دو دامنه متفاوت دیده می‌شوند.','slope'],
+['نمونه‌برداری زمینی',['قطعه‌نمونه در شیب‌ها و تراکم‌های مختلف','ثبت قطر، ارتفاع، تاج و مختصات','رابطهٔ آلومتریک مناسب بلوط زاگرس'],'رابطهٔ آلومتریک وزن درخت را از ابعاد آن برآورد می‌کند.','plot'],
+['داده‌های کمکی',['GEDI: ارتفاع تاج با لیدار','Sentinel-1: رادار باند C','Sentinel-2: پوشش و شاخص‌های گیاهی','DEM: شیب و جهت'],'حتی بدون دادهٔ Biomass هم می‌توان کار را آغاز کرد.','flow',['GEDI','Sentinel-1 و 2','DEM','قطعه‌نمونه']],
+['مدل‌سازی و ارزیابی',['رگرسیون یا Random Forest','اعتبارسنجی مستقل با بلوک‌های مکانی','گزارش RMSE، سوگیری و عدم‌قطعیت'],'مدل را با نقاطی می‌آزماییم که هنگام آموزش ندیده است.','flow',['لایه‌های ورودی','آموزش مدل','آزمون مستقل','نقشه و خطا']],
+['جمع‌بندی',['باند P به بخش‌های چوبی بزرگ حساس است','پوشش و دقت در زاگرس باید آزموده شود','ترکیب ماهواره و نمونهٔ زمینی ضروری است'],'ماهواره وسعت می‌دهد و زمین اعتبار.','bands'],
+['منابع و پرسش',['earth.esa.int (Biomass)','gedi.umd.edu','Quegan et al. (2019), Remote Sensing of Environment','Carreiras et al. (2017), Remote Sensing of Environment'],'سپاس از توجه شما.','orbit']];
+function go(i){
+cancelAnimationFrame(raf);I=Math.max(0,Math.min(S.length-1,i));
+const [t,a,say,k,arg]=S[I],m=el.querySelector('main');
+el.querySelector('header b').textContent=fa(I+1)+' / '+fa(S.length);
+m.innerHTML='<h2>'+t+'</h2><canvas width="480" height="300"></canvas><ul>'+a.map(x=>'<li dir="auto">'+x+'</li>').join('')+'</ul><p><b>متن ارائه:</b> '+say+'</p>';
+m.scrollTop=0;g=m.querySelector('canvas').getContext('2d');
+const f=ms=>{g.clearRect(0,0,480,300);A[k](ms/1000,arg);raf=requestAnimationFrame(f)};
+raf=requestAnimationFrame(f)}
+el.addEventListener('click',e=>{const q=e.target.closest('[data-q]')?.dataset.q;if(q==='x'){cancelAnimationFrame(raf);el.classList.remove('show')}else if(q)go(I+(q==='next'?1:-1))});
 btn.onclick=()=>{el.classList.add('show');go(0)};
 })();
