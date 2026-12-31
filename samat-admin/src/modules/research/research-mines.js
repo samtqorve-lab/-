@@ -5,6 +5,7 @@ import '../map/surroundings.js'; // دکمه‌ی «پیرامون» روی نق
 import '../map/haulRoute.js'; // دکمه‌ی «مسیر حمل»
 import '../map/volumeKml.js'; // دکمه‌ی «حجم در Earth»
 import '../map/volumeSatKml.js'; // دکمه‌ی «حجم ماهواره‌ای»
+import '../map/stockpileKml.js'; // دکمه‌ی «دپو در Earth»
 
 window.addEventListener('message', async (e) => {
   const frame = document.querySelector('#research-panel > iframe');
