@@ -4,6 +4,7 @@ import { getMineCorners } from '../../lib/geo.js';
 import '../map/surroundings.js'; // دکمه‌ی «پیرامون» روی نقشه‌ها
 import '../map/haulRoute.js'; // دکمه‌ی «مسیر حمل»
 import '../map/volumeKml.js'; // دکمه‌ی «حجم در Earth»
+import '../map/volumeSatKml.js'; // دکمه‌ی «حجم ماهواره‌ای»
 
 window.addEventListener('message', async (e) => {
   const frame = document.querySelector('#research-panel > iframe');
