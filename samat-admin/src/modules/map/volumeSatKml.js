@@ -8,6 +8,10 @@ import {
 } from '../../lib/sentinelHub.js';
 import { isBareRed, pointInPolygon } from '../../lib/bareAreaMeasure.js';
 import { buildKml } from './volumeKml.js';
+import { attachJalaliDatePicker } from '../../lib/jalaliDatePicker.js';
+import {
+  parseJalaliString, formatJalali, toGregorian, todayJalali,
+} from '../../lib/jalaliCalendar.js';
 
 /** پیکسل‌هایی که داخل محدوده «قبل» برهنه نبوده و «بعد» برهنه شده‌اند (ابری‌ها کنار می‌روند) */
 export function newBareCells(a, b, width, height, bbox, corners, depth) {
@@ -30,8 +34,29 @@ export function newBareCells(a, b, width, height, bbox, corners, depth) {
   return { cells, toLonLat: (x, y) => [(w + x / kx).toFixed(7), (s + y / 111320).toFixed(7)] };
 }
 
+/** رشته‌ی تاریخ شمسی را به YYYY-MM-DD میلادی (ورودی Sentinel) تبدیل می‌کند */
+function jalaliToIso(str) {
+  const p = parseJalaliString(str.replace(/[۰-۹]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
+  if (!p) return '';
+  const g = toGregorian(p.jy, p.jm, p.jd);
+  return `${g.gy}-${String(g.gm).padStart(2, '0')}-${String(g.gd).padStart(2, '0')}`;
+}
+
+/** قطعی لحظه‌ای شبکه («Failed to fetch») تا سه بار دوباره امتحان می‌شود */
+async function withRetry(fn) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (!(err instanceof TypeError)) throw err;
+      if (i >= 3) throw new Error('ارتباط اینترنت قطع شد؛ در جای دارای آنتن بهتر دوباره امتحان کنید');
+      await new Promise((res) => setTimeout(res, 2000 * i));
+    }
+  }
+}
+
 async function pixels(token, bbox, date, size) {
-  const blob = await fetchSentinelImage(token, bbox, date, SAT_EVALSCRIPT_BSI, size[0], size[1], 'sentinel-2-l2a', 15);
+  const blob = await withRetry(() => fetchSentinelImage(token, bbox, date, SAT_EVALSCRIPT_BSI, size[0], size[1], 'sentinel-2-l2a', 15));
   const bmp = await createImageBitmap(blob);
   const canvas = el('canvas', { width: String(bmp.width), height: String(bmp.height) });
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -41,18 +66,23 @@ async function pixels(token, bbox, date, size) {
 
 async function openDialog() {
   const mineSel = el('select', { style: 'width:100%' });
-  const before = el('input', { type: 'date' });
-  const after = el('input', { type: 'date', value: new Date().toISOString().slice(0, 10) });
+  const t = todayJalali();
+  const before = el('input', { type: 'text', placeholder: '۱۴۰۵/۰۹/۱۰', dir: 'ltr' });
+  const after = el('input', { type: 'text', dir: 'ltr', value: formatJalali(t.jy, t.jm, t.jd) });
+  attachJalaliDatePicker(before);
+  attachJalaliDatePicker(after);
   const depth = el('input', { type: 'number', value: '5', min: '0.5', step: '0.5', style: 'width:70px' });
   const out = el('div', {});
-  const overlay = el('div', { style: 'position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center' });
+  const overlay = el('div', { style: 'position:fixed;inset:0;z-index:1450;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center' });
   let mines = [];
 
   async function run() {
     const record = mines[mineSel.value];
     const h = Number(depth.value);
+    const from = jalaliToIso(before.value);
+    const to = jalaliToIso(after.value);
     const corners = record ? getMineCorners(record) : [];
-    if (corners.length < 3 || !before.value || !after.value || before.value >= after.value || !(h > 0)) {
+    if (corners.length < 3 || !from || !to || from >= to || !(h > 0)) {
       showToast('⚠️ معدن دارای محدوده، دو تاریخ (قبل < بعد) و عمق را وارد کنید'); return;
     }
     out.textContent = '⏳ دریافت دو تصویر...';
@@ -64,7 +94,7 @@ async function openDialog() {
       // حدود ۱۰ متر برای هر پیکسل (تفکیک Sentinel-2)
       const size = [(bbox[2] - bbox[0]) * 111320 * Math.cos((bbox[1] * Math.PI) / 180), (bbox[3] - bbox[1]) * 111320]
         .map((m) => Math.min(512, Math.max(16, Math.round(m / 10))));
-      const [a, b] = [await pixels(token, bbox, before.value, size), await pixels(token, bbox, after.value, size)];
+      const [a, b] = [await pixels(token, bbox, from, size), await pixels(token, bbox, to, size)];
       const { cells, toLonLat } = newBareCells(a, b, size[0], size[1], bbox, corners, h);
       if (!cells.length) { out.textContent = 'پیکسل تازه‌برهنه‌ای داخل محدوده پیدا نشد (این روش عمیق‌تر شدن پیت را نمی‌بیند).'; return; }
       const name = `${record['نام_معدن'] || 'معدن'} - برآورد ماهواره‌ای (عمق فرضی ${h} متر)`;

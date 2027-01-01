@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { cachingFetch, keepSessionOffline } from './offlineReadCache.js';
 
 // این مقادیر باید در فایل .env (کپی از .env.example) قرار بگیرند — هرگز مستقیم اینجا هاردکد نشوند.
 const SUPA_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -15,4 +16,6 @@ if (!SUPA_URL || !SUPA_ANON_KEY) {
 // قابل تبدیل به نشست است. در وب هم بدون مشکل کار می‌کند.
 export const sb = createClient(SUPA_URL, SUPA_ANON_KEY, {
   auth: { flowType: 'pkce' },
+  global: { fetch: cachingFetch },
 });
+keepSessionOffline(sb);
