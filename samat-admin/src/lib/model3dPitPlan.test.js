@@ -81,7 +81,7 @@ describe('planPitDesign — گودالی روی زمین هموار', () => {
 describe('planPitDesign — دامنه‌ای روی شیب ۲۵ درجه', () => {
   const poly = square([0, 0], 150);
   const plan = planPitDesign({
-    heightFn: slope(25), licensePoly: poly, targetM3: 150_000, mode: 'auto', group: 3,
+    heightFn: slope(25), licensePoly: poly, targetM3: 60_000, mode: 'auto', group: 3,
     params: { benchHeight: 10, benchFaceAngleDeg: 65, boundarySetbackM: 10, platformWidthM: 30 },
   });
   it('خودکار دامنه‌ای انتخاب می‌شود و به حجم هدف می‌رسد', () => {

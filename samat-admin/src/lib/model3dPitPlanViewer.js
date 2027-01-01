@@ -1,5 +1,6 @@
 import { el } from './dom.js';
 import { saveBlob } from './model3d.js';
+import { buildBlockModel, designByRatio, blocksCsv } from './model3dBlockModel.js';
 import {
   readRtcCenter, buildGeoref, cornersToEnu, checkGeorefConsistency,
 } from './model3dGeo.js';
@@ -422,29 +423,78 @@ export function openPitPlanViewer(blob, {
       return lines.join('\n');
     }
 
-    async function run() {
+    // ── مدل بلوکی و طراحی بر اساس نسبت باطله‌برداری ──
+    const over = num('ضخامت روباره (m)', 3);
+    const thick = num('ضخامت ماده‌ی معدنی (m)', 20);
+    const maxSR = num('بیشینه نسبت باطله به ماده‌ی معدنی (حجمی)', 1);
+    const wsg = num('وزن مخصوص باطله (t/m³)', 2.2, '0.01');
+    const bsize = num('اندازه‌ی بلوک (m) — خالی = خودکار', '');
+    const holesIn = el('textarea', { style: inpStyle, rows: '3', placeholder: 'گمانه‌ها (اختیاری)، هر خط: عرض,طول,عمق سقف ماده,عمق کف ماده' });
+    const geology = () => ({
+      overburden: Math.max(0, over.v || 0),
+      thickness: thick.v > 0 ? thick.v : 20,
+      holes: holesIn.value.split('\n').map((l) => l.split(/[,،\s]+/).filter(Boolean).map(Number))
+        .filter((a) => a.length === 4 && a.every(Number.isFinite) && a[3] > a[2])
+        .map(([lat, lon, top, bottom]) => { const [[x, y]] = cornersToEnu(georef, [[lat, lon]]); return { x, y, top, bottom }; }),
+    });
+    const blockOpts = () => ({ heightFn, geo: geology(), sg: sgIn.v > 0 ? sgIn.v : spec.sg, wasteSg: wsg.v || 2.2, size: bsize.v });
+    function showBlocks(model) {
+      const pos = []; const col = [];
+      model.blocks.forEach((b) => { pos.push(b.x, b.y, b.z); col.push(...(b.ore > b.waste ? [0.15, 0.75, 0.35] : [0.6, 0.42, 0.25])); });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(toLocal(pos), 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: model.size * 0.8, vertexColors: true }));
+      pts.raycast = () => {}; pts.userData.excludeFromAnalysis = true;
+      group.add(pts);
+    }
+    function report(m, note = '') {
+      results.textContent += `\n${note}ماده‌ی معدنی: ${FA(m.ore)} م³ ≈ ${FA(m.oreT)} تن\nباطله: ${FA(m.waste)} م³ ≈ ${FA(m.wasteT)} تن\nنسبت باطله‌برداری: ${FA(m.sr, 2)} حجمی، ${FA(m.srT, 2)} وزنی — بلوک ${FA(m.size, 1)}×${FA(m.size, 1)}×${FA(m.dz, 1)} m`;
+      actions.append(mkBtn('⬇ مدل بلوکی CSV', () => saveBlob(new Blob([blocksCsv(m, rtc)], { type: 'text/csv;charset=utf-8' }), 'block_model.csv').catch(() => {})));
+    }
+    const blockBtn = mkBtn('🧱 مدل بلوکی طرح فعلی', () => {
+      if (!lastPlan) { flash('اول طراحی را اجرا کنید'); return; }
+      const plan = lastPlan; drawPlan(plan);
+      const m = buildBlockModel({ benches: plan.design.benches, faceDeg: plan.design.params.benchFaceAngleDeg, ...blockOpts() });
+      showBlocks(m); results.textContent = describe(plan); actions.replaceChildren(); report(m);
+    });
+    const ratioBtn = mkBtn('⚖️ طراحی بر اساس نسبت باطله', async () => {
+      const oreTargetM3 = targetM3();
+      if (!oreTargetM3) { flash('ذخیره (حجم هدف) ثبت نشده است'); return; }
+      const es = cornersEnu.map((p) => p[0]); const ns = cornersEnu.map((p) => p[1]);
+      const step = Math.min(Math.max(...es) - Math.min(...es), Math.max(...ns) - Math.min(...ns)) / 20;
+      const setbacks = Array.from({ length: 9 }, (_, i) => Math.max(0, setback.v || 0) + i * step);
+      await run(({ plan }) => designByRatio({ plan, setbacks, oreTargetM3, maxSR: Math.max(0, maxSR.v || 0), ...blockOpts() }));
+    });
+    const alpha = el('input', { type: 'range', min: '0.15', max: '1', step: '0.05', value: '1', style: 'width:100%' });
+    alpha.oninput = () => gltf.scene.traverse((o) => { [].concat(o.material || []).forEach((m) => { m.transparent = alpha.value < 1; m.opacity = Number(alpha.value); m.needsUpdate = true; }); });
+
+    async function run(chooser) {
       runBtn.disabled = true;
       status.style.display = 'flex'; status.style.color = '#e8e2d0'; status.textContent = '⏳ در حال طراحی روی مدل...';
       await nextPaint();
       try {
-        const plan = planPitDesign({
+        const makePlan = (target, extraSetback = null) => planPitDesign({
           heightFn,
           licensePoly: cornersEnu,
-          targetM3: targetM3(),
+          targetM3: target,
           mode: modeSel.value,
           group: spec.group,
           params: {
             benchHeight: H.v,
             benchFaceAngleDeg: face.v,
             catchBenchInterval: Math.max(1, Math.round(catchN.v) || 1),
-            boundarySetbackM: Math.max(0, setback.v || 0),
+            boundarySetbackM: extraSetback ?? Math.max(0, setback.v || 0),
             rampWidth: rampW.v || 8,
             rampGradePercent: rampG.v || 10,
             platformWidthM: platW.v || 30,
             depthCapM: depthCap.v > 0 ? depthCap.v : null,
           },
         });
+        const chosen = chooser ? chooser({ plan: makePlan }) : null;
+        const plan = chosen ? chosen.plan : makePlan(targetM3());
         drawPlan(plan);
+        if (chosen) showBlocks(chosen.model);
         results.textContent = describe(plan);
         const off = rtc;
         const dxfBtn = mkBtn('⬇ DXF پله‌ها', () => saveBlob(new Blob([exportPlanBenchesDxf(plan, off)], { type: 'application/dxf' }), 'pit_benches.dxf').catch(() => {}));
@@ -454,6 +504,7 @@ export function openPitPlanViewer(blob, {
           mkBtn('⬇ گزارش CSV', () => saveBlob(new Blob([exportPlanReportCsv(plan, spec, off)], { type: 'text/csv;charset=utf-8' }), 'pit_plan_report.csv').catch(() => {})),
           mkBtn('🗑 حذف طراحی', () => { clearDesign(); results.textContent = ''; }),
         );
+        if (chosen) report(chosen.model, !chosen.ok ? '⚠️ هیچ طرحی به نسبت مجاز نرسید؛ کم‌باطله‌ترین طرح نشان داده شد.\n' : `حاشیه‌ی انتخاب‌شده تا مرز: ${FA(chosen.setback)} m${chosen.meets ? '' : ' — ⚠️ ماده‌ی معدنی این طرح کمتر از ذخیره‌ی هدف است'}\n`);
         flash(plan.fit.meetsTarget || !plan.fit.targetM3 ? 'طراحی روی مدل رسم شد' : 'طراحی رسم شد ولی به حجم هدف نمی‌رسد', plan.fit.meetsTarget || !plan.fit.targetM3);
       } catch (err) {
         flash(err.message || String(err));
@@ -472,7 +523,10 @@ export function openPitPlanViewer(blob, {
         el('div', {}, [el('div', { style: 'color:#b9b29c;margin-bottom:2px' }, 'هدف حجم'), basisSel]),
         customTons.wrap, sgIn.wrap, setback.wrap, H.wrap, face.wrap, catchN.wrap, depthCap.wrap, rampW.wrap, rampG.wrap, platW.wrap,
       ),
-      runBtn, results, actions,
+      runBtn,
+      grid(over.wrap, thick.wrap, maxSR.wrap, wsg.wrap, bsize.wrap), holesIn, ratioBtn, blockBtn,
+      el('div', {}, [el('div', { style: 'color:#b9b29c' }, 'شفافیت مدل بافت‌دار پهپادی'), alpha]),
+      results, actions,
     );
     panel.style.display = 'block';
   })();
