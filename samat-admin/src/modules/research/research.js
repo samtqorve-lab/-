@@ -83,13 +83,27 @@ function withBridge(html, data) {
   return html.replace(/<head[^>]*>/i, (h) => `${h}<script>(${bridge})(${json})</script>`);
 }
 
+// ادغام کلیدبه‌کلید تا ذخیرهٔ یک دستگاه، داده‌های دستگاه دیگر را پاک نکند. __t زمان تغییر هر کلید است.
+export function mergeProgress(a, b) {
+  const data = {}, t = {};
+  const at = (s, k) => s.data.__t?.[k] ?? (k in s.data ? s.at : 0);
+  const keys = new Set([a, b].flatMap((s) => [...Object.keys(s.data), ...Object.keys(s.data.__t || {})]));
+  keys.delete('__t');
+  for (const k of keys) {
+    const win = at(b, k) > at(a, k) ? b : a;
+    if (k in win.data) data[k] = win.data[k];
+    t[k] = at(win, k);
+  }
+  return { at: Math.max(a.at, b.at), data: { ...data, __t: t } };
+}
+
 async function loadProgress(uid) {
   const key = `rs_progress:${uid}`;
   let local = { at: 0, data: {} };
   try { local = JSON.parse(localStorage.getItem(key)) || local; } catch { /* خالی */ }
   const { data: row, error } = await sb.from('research_progress').select('data, updated_at').eq('user_id', uid).maybeSingle();
   const remoteAt = row ? Date.parse(row.updated_at) : 0;
-  const state = remoteAt > local.at ? { at: remoteAt, data: row.data } : local;
+  const state = row ? mergeProgress(local, { at: remoteAt, data: row.data }) : local;
   return { key, state, error, unsynced: !error && local.at > remoteAt };
 }
 
@@ -146,6 +160,9 @@ async function openPanel() {
     clearTimeout(timer);
     if (!dirty || !uid) return;
     dirty = false;
+    const { data: row, error: readError } = await sb.from('research_progress').select('data, updated_at').eq('user_id', uid).maybeSingle();
+    if (readError) { dirty = true; status.textContent = 'پیشرفت فقط روی همین دستگاه ذخیره شد'; return; }
+    if (row) progress.state = mergeProgress(progress.state, { at: Date.parse(row.updated_at), data: row.data });
     const { error } = await sb.from('research_progress').upsert({ user_id: uid, data: progress.state.data, updated_at: new Date(progress.state.at).toISOString() });
     if (error) { dirty = true; status.textContent = 'پیشرفت فقط روی همین دستگاه ذخیره شد'; }
   };
@@ -161,6 +178,7 @@ async function openPanel() {
     if (v !== null && (typeof v !== 'string' || v.length > MAX_VALUE)) { status.textContent = 'حجم داده زیاد است و ذخیره نشد'; return; }
     if (v === null) delete progress.state.data[k]; else progress.state.data[k] = v;
     progress.state.at = Date.now();
+    (progress.state.data.__t ||= {})[k] = progress.state.at;
     try { localStorage.setItem(progress.key, JSON.stringify(progress.state)); } catch { /* حافظه پر */ }
     dirty = true;
     clearTimeout(timer);
