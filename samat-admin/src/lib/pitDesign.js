@@ -47,6 +47,7 @@
 // گزارش می‌شود؛ پیش از استفادهٔ عملیاتی با مهندس معدن تطبیق دهید.
 
 import Delaunator from 'delaunator';
+import { forEachPrism } from './pitPrism.js';
 import { buildTriIndex, interpolateZ } from './volumeCalc.js';
 
 // ---------- پارامترها ----------
@@ -474,35 +475,16 @@ export function designRamp(designResult, rampParams = {}) {
 
 export function computeCutVolume(surface, designResult, cellSize = 2) {
   const benches = designResult.benches;
-  const finalPoly = benches[benches.length - 1].polygon;
-  let minX = Infinity; let maxX = -Infinity; let minY = Infinity; let maxY = -Infinity;
-  finalPoly.forEach(([x, y]) => {
-    if (x < minX) minX = x; if (x > maxX) maxX = x;
-    if (y < minY) minY = y; if (y > maxY) maxY = y;
-  });
-  const pad = cellSize;
-  minX -= pad; minY -= pad; maxX += pad; maxY += pad;
-
-  const cellArea = cellSize * cellSize;
+  const faceDeg = designResult.params?.benchFaceAngleDeg;
   let total = 0;
   const perBench = {};
-
-  for (let y = minY; y <= maxY; y += cellSize) {
-    for (let x = minX; x <= maxX; x += cellSize) {
-      let containIdx = -1;
-      for (let i = 0; i < benches.length; i += 1) {
-        if (pointInPolygon(x, y, benches[i].polygon)) { containIdx = i; break; }
-      }
-      if (containIdx === -1) continue;
-
-      const terrainZ = elevationAt(surface, x, y);
-      const designElev = containIdx === 0 ? benches[0].elevation : benches[containIdx - 1].elevation;
-      const depth = Math.max(0, terrainZ - designElev);
-      total += depth * cellArea;
-      perBench[containIdx] = (perBench[containIdx] || 0) + depth * cellArea;
-    }
-  }
-
+  forEachPrism(benches, faceDeg, (x, y) => elevationAt(surface, x, y), cellSize, ({ x, y, area, v }) => {
+    const volume = (area * v.reduce((sum, n) => sum + Math.max(0, n.s - n.d), 0)) / 3;
+    if (!(volume > 0)) return;
+    const idx = benches.findIndex((b) => pointInPolygon(x, y, b.polygon));
+    total += volume;
+    perBench[idx] = (perBench[idx] || 0) + volume;
+  });
   return { totalCutM3: total, perBenchM3: perBench, cellSize };
 }
 
